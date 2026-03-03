@@ -16,15 +16,15 @@
 - **零依赖** — 纯 SwiftUI 原生实现，体积仅 ~600KB
 
 ## 截图
-
-<!-- TODO: 添加应用截图 -->
+![img.png](docs/main_panel.png)
+![img.png](docs/img.png)
 
 ## 安装
 
 ### 从源码构建
 
 ```bash
-git clone https://github.com/your-username/codex-acm.git
+git clone https://github.com/cgerx/codex-acm.git
 cd codex-acm
 ./build.sh
 ```
