@@ -37,16 +37,14 @@ struct MenuBarView: View {
         Divider()
 
         Button("添加账号...") {
-            openWindow(id: "main")
-            NSApplication.shared.activate(ignoringOtherApps: true)
+            openMainWindow()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 NotificationCenter.default.post(name: .triggerAddAccount, object: nil)
             }
         }
 
         Button("显示主面板") {
-            openWindow(id: "main")
-            NSApplication.shared.activate(ignoringOtherApps: true)
+            openMainWindow()
         }
         .keyboardShortcut("o")
 
@@ -61,11 +59,20 @@ struct MenuBarView: View {
     private func refreshAccounts() async {
         accounts = await manager.loadAccounts()
     }
+
+    private func openMainWindow() {
+        openWindow(id: "main")
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            NotificationCenter.default.post(name: .triggerQuotaRefresh, object: nil)
+        }
+    }
 }
 
 // MARK: - 通知名
 
 extension Notification.Name {
     static let triggerAddAccount = Notification.Name("triggerAddAccount")
+    static let triggerQuotaRefresh = Notification.Name("triggerQuotaRefresh")
     static let accountsDidChange = Notification.Name("accountsDidChange")
 }

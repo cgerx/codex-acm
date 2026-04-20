@@ -13,9 +13,11 @@ struct AddAccountPreview: Sendable {
 
 final class AccountManager: Sendable {
     let fileService: FileService
+    let usageService: UsageService
 
-    init(fileService: FileService = .shared) {
+    init(fileService: FileService = .shared, usageService: UsageService? = nil) {
         self.fileService = fileService
+        self.usageService = usageService ?? UsageService(fileService: fileService)
     }
 
     // MARK: - 添加账号
@@ -110,6 +112,23 @@ final class AccountManager: Sendable {
         }
 
         return store.accounts
+    }
+
+    func fetchQuotaStates(for accounts: [Account]) async -> [String: AccountQuotaState] {
+        await usageService.fetchQuotaStates(for: accounts)
+    }
+
+    func fetchQuotaState(for account: Account) async -> AccountQuotaState {
+        do {
+            let quota = try await usageService.fetchQuota(for: account)
+            return .loaded(quota)
+        } catch {
+            return .failed(error.localizedDescription)
+        }
+    }
+
+    func storedAuthContents(for account: Account) async throws -> String {
+        try await fileService.readStoredAuthContents(accountId: account.id)
     }
 
     /// 检测当前 ~/.codex/auth.json 中的 account_id

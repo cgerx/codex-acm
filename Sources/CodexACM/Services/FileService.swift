@@ -6,6 +6,7 @@ enum FileServiceError: LocalizedError {
     case authFileNotFound
     case parseError(String)
     case copyFailed(String)
+    case readFailed(String)
     case deleteFailed(String)
 
     var errorDescription: String? {
@@ -16,6 +17,8 @@ enum FileServiceError: LocalizedError {
             return "解析 auth.json 失败: \(msg)"
         case .copyFailed(let msg):
             return "文件复制失败: \(msg)"
+        case .readFailed(let msg):
+            return "文件读取失败: \(msg)"
         case .deleteFailed(let msg):
             return "删除失败: \(msg)"
         }
@@ -58,6 +61,24 @@ actor FileService {
             return try decoder.decode(AuthData.self, from: data)
         } catch {
             throw FileServiceError.parseError(error.localizedDescription)
+        }
+    }
+
+    /// 读取指定账号目录下的 auth.json 原始文本
+    func readStoredAuthContents(accountId: String) throws -> String {
+        let sourceURL = configBaseURL
+            .appendingPathComponent(accountId)
+            .appendingPathComponent("auth.json")
+
+        guard fm.fileExists(atPath: sourceURL.path) else {
+            throw FileServiceError.readFailed("账号 \(accountId) 的 auth.json 不存在")
+        }
+
+        do {
+            let data = try Data(contentsOf: sourceURL)
+            return String(decoding: data, as: UTF8.self)
+        } catch {
+            throw FileServiceError.readFailed(error.localizedDescription)
         }
     }
 

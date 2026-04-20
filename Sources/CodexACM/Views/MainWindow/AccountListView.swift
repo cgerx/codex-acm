@@ -36,7 +36,15 @@ struct AccountListView: View {
         }
         .frame(minWidth: 520, minHeight: 360)
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    Task { await viewModel.refreshQuotas() }
+                } label: {
+                    Label("刷新额度", systemImage: "arrow.clockwise")
+                }
+                .help("刷新所有账号的 5 小时额度和周额度")
+                .disabled(viewModel.accounts.isEmpty || viewModel.isRefreshingQuotas || !viewModel.refreshingAccountIds.isEmpty)
+
                 Button {
                     Task { await viewModel.addAccount() }
                 } label: {
@@ -68,9 +76,14 @@ struct AccountListView: View {
                 Text("确定要删除账号「\(account.name)」吗？此操作不可撤销。")
             }
         }
-        .task { await viewModel.loadAccounts() }
+        .onAppear {
+            Task { await viewModel.handlePanelOpened() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .triggerAddAccount)) { _ in
             Task { await viewModel.addAccount() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .triggerQuotaRefresh)) { _ in
+            Task { await viewModel.handlePanelOpened() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .accountsDidChange)) { _ in
             Task { await viewModel.loadAccounts() }
@@ -84,7 +97,11 @@ struct AccountListView: View {
             ForEach(viewModel.accounts) { account in
                 AccountRowView(
                     account: account,
+                    quotaState: viewModel.quotaState(for: account),
+                    isQuotaRefreshing: viewModel.isRefreshingQuota(for: account),
                     onActivate: { Task { await viewModel.activate(account) } },
+                    onCopyAuth: { Task { await viewModel.copyAuthJSON(for: account) } },
+                    onRefreshQuota: { Task { await viewModel.refreshQuota(for: account) } },
                     onDelete: { viewModel.requestDelete(account) }
                 )
             }
